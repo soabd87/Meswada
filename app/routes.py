@@ -254,7 +254,10 @@ def media():
                         'time': os.path.getmtime(full_path)
                     })
         images = sorted(images, key=lambda x: x['time'], reverse=True)
-    return render_template('media.html', images=images)
+    # Load global settings dynamically for media path resolution
+    settings_rows = Setting.query.all()
+    settings_dict = {s.key: s.value for s in settings_rows}
+    return render_template('media.html', images=images, settings=settings_dict)
 
 @main_blueprint.route('/delete_media/<path:filename>', methods=['POST'])
 def delete_media(filename):

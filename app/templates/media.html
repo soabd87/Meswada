@@ -18,7 +18,7 @@
                 <div class="media-name" title="{{ img.name }}">{{ img.name }}</div>
                 <span class="badge" style="margin-bottom: 10px; display: block;">{{ img.folder }}</span>
                 <div class="media-actions">
-                    <button class="btn btn-secondary" onclick="copyLink('{{ img.path }}')">{{ lang.media.copy_btn }}</button>
+                    <button type="button" class="btn btn-secondary" data-path="{{ img.path }}" onclick="copyLink(this.dataset.path)">{{ lang.media.copy_btn }}</button>
                     <form action="/delete_media/{{ img.path }}" method="POST" data-confirm="{{ lang.media.confirm_delete_image }}" onsubmit="return confirm(this.dataset.confirm);" style="flex: 1; margin:0;">
                         <button type="submit" class="btn btn-danger" style="width: 100%;">{{ lang.common.delete }}</button>
                     </form>
@@ -35,10 +35,13 @@
 
 {% block scripts %}
 <script>
-    const LOCAL_ABSOLUTE_PATH = "/home/abd/01_Projects/my-editor/app/static/uploads/";
+    // Dynamically resolve configured local export path or fall back to relative web uploads URL
+    const LOCAL_ABSOLUTE_PATH = {{ (settings.get("local_export_path") or url_for("static", filename="uploads/")) | tojson }};
     const PATH_COPIED_ALERT = {{ lang.media.path_copied_alert | tojson }};
     function copyLink(filename) {
-        navigator.clipboard.writeText(LOCAL_ABSOLUTE_PATH + filename).then(() => {
+        const basePath = LOCAL_ABSOLUTE_PATH.endsWith('/') ? LOCAL_ABSOLUTE_PATH : LOCAL_ABSOLUTE_PATH + '/';
+        const cleanFile = String(filename || '').replace(/^\/+/, '');
+        navigator.clipboard.writeText(basePath + cleanFile).then(() => {
             alert(PATH_COPIED_ALERT);
         });
     }

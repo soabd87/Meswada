@@ -156,7 +156,7 @@ LANG = {
         'page_title': 'الإعدادات',
         'heading': 'الإعدادات العامة',
         'export_path_label': 'مسار الصور المحلي المطلق (للتصدير)',
-        'export_path_placeholder': 'مثال: /home/user/my-editor/app/static/uploads/',
+        'export_path_placeholder': 'مثال: /home/user/Meswada/app/static/uploads/',
         'export_path_help': 'هذا المسار سيتم استخدامه ديناميكياً عند تصدير كود HTML لتعويض مسار الصور ليطابق المسار الفعلي على جهازك. تأكد من أن المسار ينتهي بعلامة (/).',
         'save_btn': 'حفظ التغييرات',
     },
