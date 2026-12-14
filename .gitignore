@@ -1,13 +1,27 @@
+# .gitignore
+# Tracked migration & deployment utilities (explicitly never ignored):
+# update_db.py, deploy.sh, migrations/, migrations/versions/*.py
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 venv/
+.venv/
 env/
 
-# Database
+# Database & Local Backups
 database.db
-update_db.py
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+backups/
+
+# Local AI Context Reference
 Meswada.md
 
 # Uploads (Local Images)
@@ -16,9 +30,6 @@ app/static/uploads/
 # OS generated files
 .DS_Store
 Thumbs.db
-
-
-
 
 # Temporary files and text editor backups
 *~

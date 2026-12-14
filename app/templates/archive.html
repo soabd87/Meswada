@@ -1,42 +1,43 @@
+{# app/templates/archive.html #}
 {% extends "layout.html" %}
-{% block title %}الأرشيف - My Editor{% endblock %}
+{% block title %}{{ lang.archive.page_title }}{% endblock %}
 
 {% block content %}
-    <h1 style="margin-bottom: 25px;">الأرشيف</h1>
+    <h1 style="margin-bottom: 25px;">{{ lang.archive.heading }}</h1>
     
     <div class="card">
         <form action="/archive" method="GET" class="filter-form">
             <div class="form-group mb-0">
-                <label class="form-label">الموقع</label>
+                <label class="form-label">{{ lang.archive.site_label }}</label>
                 <select name="site_id" id="siteSelector" class="form-select" onchange="loadCategories()">
-                    <option value="">الكل</option>
+                    <option value="">{{ lang.archive.all_option }}</option>
                     {% for site in sites %}
                     <option value="{{ site.id }}" {% if current_site == site.id|string %}selected{% endif %}>{{ site.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="form-group mb-0">
-                <label class="form-label">القسم</label>
+                <label class="form-label">{{ lang.archive.category_label }}</label>
                 <select name="category_id" id="catSelector" class="form-select">
-                    <option value="">اختر موقعاً</option>
+                    <option value="">{{ lang.archive.select_site_first }}</option>
                 </select>
             </div>
             <div class="form-group mb-0">
-                <label class="form-label">الترتيب</label>
+                <label class="form-label">{{ lang.archive.sort_label }}</label>
                 <select name="sort_by" class="form-select">
-                    <option value="created_desc" {% if current_sort == 'created_desc' %}selected{% endif %}>الأحدث</option>
-                    <option value="created_asc" {% if current_sort == 'created_asc' %}selected{% endif %}>الأقدم</option>
-                    <option value="updated_desc" {% if current_sort == 'updated_desc' %}selected{% endif %}>آخر تعديل</option>
+                    <option value="created_desc" {% if current_sort == 'created_desc' %}selected{% endif %}>{{ lang.archive.sort_newest }}</option>
+                    <option value="created_asc" {% if current_sort == 'created_asc' %}selected{% endif %}>{{ lang.archive.sort_oldest }}</option>
+                    <option value="updated_desc" {% if current_sort == 'updated_desc' %}selected{% endif %}>{{ lang.archive.sort_updated }}</option>
                 </select>
             </div>
             <div class="form-group mb-0">
-                <button type="submit" class="btn btn-black" style="width: 100%; height: 42px;">تطبيق الفلتر</button>
+                <button type="submit" class="btn btn-black" style="width: 100%; height: 42px;">{{ lang.archive.apply_filter_btn }}</button>
             </div>
         </form>
     </div>
 
     <div style="display: flex; justify-content: flex-end; margin-bottom: 15px;">
-        <button type="submit" form="bulkDeleteArchiveForm" class="btn btn-danger" onclick="return confirm('هل أنت متأكد من حذف جميع المقالات المحددة نهائياً؟');">حذف المحدد</button>
+        <button type="submit" form="bulkDeleteArchiveForm" class="btn btn-danger" data-confirm="{{ lang.common.confirm_bulk_delete }}" onclick="return confirm(this.dataset.confirm);">{{ lang.common.delete_selected }}</button>
     </div>
 
     <form id="bulkDeleteArchiveForm" action="/bulk_delete_posts" method="POST">
@@ -47,10 +48,10 @@
                         <th style="width: 40px; text-align: center;">
                             <input type="checkbox" id="selectAllArchive" style="cursor: pointer;">
                         </th>
-                        <th>العنوان</th>
-                        <th>التصنيف</th>
-                        <th>التاريخ</th>
-                        <th style="width: 150px; text-align: center;">إجراء</th>
+                        <th>{{ lang.common.col_title }}</th>
+                        <th>{{ lang.archive.col_taxonomy }}</th>
+                        <th>{{ lang.archive.col_date }}</th>
+                        <th style="width: 150px; text-align: center;">{{ lang.common.col_action }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -65,14 +66,14 @@
                             <span style="font-size: 12px; color: var(--color-text-muted);">{{ post.site_name }}</span>
                         </td>
                         <td style="font-size: 12px; color: var(--color-text-muted);">
-                            إضافة: {{ post.created_at[:10] }}<br>تعديل: {{ post.updated_at[:10] }}
+                            {{ lang.archive.created_prefix }} {{ post.created_at[:10] }}<br>{{ lang.archive.updated_prefix }} {{ post.updated_at[:10] }}
                         </td>
                         <td style="text-align: center;">
-                            <a href="/editor/{{ post.id }}" class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">تعديل</a>
+                            <a href="/editor/{{ post.id }}" class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;">{{ lang.common.edit }}</a>
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="5" style="text-align: center;">لا توجد مقالات</td></tr>
+                    <tr><td colspan="5" style="text-align: center;">{{ lang.common.empty_posts }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -82,14 +83,16 @@
 
 {% block scripts %}
 <script>
+    const ALL_OPTION_LABEL = {{ lang.archive.all_option | tojson }};
+
     function loadCategories(preselectCat = null) {
         const siteId = document.getElementById('siteSelector').value;
         const catSelect = document.getElementById('catSelector');
-        if (!siteId) { catSelect.innerHTML = '<option value="">الكل</option>'; return; }
+        if (!siteId) { catSelect.innerHTML = `<option value="">${ALL_OPTION_LABEL}</option>`; return; }
         fetch(`/api/categories/${siteId}`)
             .then(res => res.json())
             .then(data => {
-                catSelect.innerHTML = '<option value="">الكل</option>';
+                catSelect.innerHTML = `<option value="">${ALL_OPTION_LABEL}</option>`;
                 data.forEach(cat => {
                     let isSelected = (preselectCat && cat.id == preselectCat) ? 'selected' : '';
                     catSelect.innerHTML += `<option value="${cat.id}" ${isSelected}>${cat.name}</option>`;

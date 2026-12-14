@@ -1,4 +1,6 @@
+# app/routes.py
 from flask import Blueprint, render_template, request, jsonify, url_for, redirect, current_app, flash
+from .lang import LANG
 from .models import db, Site, Category, Post, Setting
 import os, json
 from werkzeug.utils import secure_filename
@@ -87,7 +89,7 @@ def settings():
             db.session.add(setting)
             
         db.session.commit()
-        flash('تم حفظ الإعدادات بنجاح', 'success')
+        flash(LANG['flash']['settings_saved'], 'success')
         return redirect(url_for('main.settings'))
     
     settings_rows = Setting.query.all()
@@ -100,7 +102,7 @@ def add_site():
     new_site = Site(name=name)
     db.session.add(new_site)
     db.session.commit()
-    flash('تمت إضافة الموقع بنجاح', 'success')
+    flash(LANG['flash']['site_added'], 'success')
     return redirect('/')
 
 @main_blueprint.route('/add_category', methods=['POST'])
@@ -110,7 +112,7 @@ def add_category():
     new_cat = Category(name=name, site_id=site_id, image_format="")
     db.session.add(new_cat)
     db.session.commit()
-    flash('تمت إضافة القسم بنجاح', 'success')
+    flash(LANG['flash']['category_added'], 'success')
     return redirect('/')
 
 @main_blueprint.route('/delete_post/<int:post_id>', methods=['POST'])
@@ -119,7 +121,7 @@ def delete_post(post_id):
     if post:
         db.session.delete(post)
         db.session.commit()
-        flash('تم حذف المقالة نهائياً', 'error')
+        flash(LANG['flash']['post_deleted'], 'error')
     return redirect(request.referrer or '/')
 
 @main_blueprint.route('/delete_site/<int:site_id>', methods=['POST'])
@@ -127,11 +129,11 @@ def delete_site(site_id):
     site = Site.query.get(site_id)
     if site:
         if site.categories:
-            flash('لا يمكن حذف الموقع لأنه يحتوي على أقسام. الرجاء نقلها أو حذفها أولاً', 'error')
+            flash(LANG['flash']['site_has_categories_error'], 'error')
         else:
             db.session.delete(site)
             db.session.commit()
-            flash('تم حذف الموقع بنجاح', 'success')
+            flash(LANG['flash']['site_deleted'], 'success')
     return redirect('/')
 
 @main_blueprint.route('/delete_category/<int:cat_id>', methods=['POST'])
@@ -139,11 +141,11 @@ def delete_category(cat_id):
     category = Category.query.get(cat_id)
     if category:
         if category.posts:
-            flash('لا يمكن حذف القسم لأنه يحتوي على مقالات. الرجاء نقلها أو حذفها أولاً', 'error')
+            flash(LANG['flash']['category_has_posts_error'], 'error')
         else:
             db.session.delete(category)
             db.session.commit()
-            flash('تم حذف القسم بنجاح', 'success')
+            flash(LANG['flash']['category_deleted'], 'success')
     return redirect('/')
 
 @main_blueprint.route('/api/categories/<int:site_id>')
@@ -164,7 +166,7 @@ def save_post():
     if post_id:
         existing = Post.query.filter(Post.title == title, Post.site_id == site_id, Post.category_id == cat_id, Post.id != post_id).first()
         if existing:
-            return jsonify({"status": "error", "message": "يوجد مقالة أخرى بهذا العنوان في نفس القسم"})
+            return jsonify({"status": "error", "message": LANG['api']['duplicate_post_in_category']})
             
         post = Post.query.get(post_id)
         post.title = title
@@ -172,17 +174,17 @@ def save_post():
         post.site_id = site_id
         post.content = json.dumps(content)
         post.status = status
-        msg = "تم التحديث"
+        msg = LANG['api']['post_updated']
     else:
         existing = Post.query.filter_by(title=title, site_id=site_id, category_id=cat_id).first()
         if existing:
-            return jsonify({"status": "error", "message": f"المقالة بعنوان '{title}' موجودة مسبقاً"})
+            return jsonify({"status": "error", "message": LANG['api']['post_already_exists'].format(title=title)})
             
         post = Post(title=title, category_id=cat_id, site_id=site_id, content=json.dumps(content), status=status)
         db.session.add(post)
         db.session.flush() # للحصول على الآي دي قبل الكوميت
         post_id = post.id
-        msg = "تم الحفظ بنجاح"
+        msg = LANG['api']['post_saved']
         
     db.session.commit()
     return jsonify({"status": "success", "message": msg, "post_id": post_id, "post_status": status})
@@ -215,7 +217,7 @@ def edit_site(site_id):
     if request.method == 'POST':
         site.name = request.form['name']
         db.session.commit()
-        flash('تم تعديل اسم الموقع بنجاح', 'success')
+        flash(LANG['flash']['site_updated'], 'success')
         return redirect('/')
     
     return render_template('edit_site.html', site=site)
@@ -229,7 +231,7 @@ def edit_category(cat_id):
         category.name = request.form['name']
         category.site_id = request.form['site_id']
         db.session.commit()
-        flash('تم تعديل القسم بنجاح', 'success')
+        flash(LANG['flash']['category_updated'], 'success')
         return redirect('/')
     
     sites = Site.query.all()
@@ -256,11 +258,11 @@ def media():
 
 @main_blueprint.route('/delete_media/<path:filename>', methods=['POST'])
 def delete_media(filename):
-    if '..' in filename: return "Invalid path", 400
+    if '..' in filename: return LANG['api']['invalid_path'], 400
     file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
     if os.path.exists(file_path):
         os.remove(file_path)
-        flash('تم حذف الصورة من السيرفر بنجاح', 'success')
+        flash(LANG['flash']['media_deleted'], 'success')
     return redirect('/media')
 
 @main_blueprint.route('/bulk_delete_posts', methods=['POST'])
@@ -270,9 +272,9 @@ def bulk_delete_posts():
         # استخدام IN للحذف دفعة واحدة بكفاءة
         Post.query.filter(Post.id.in_(post_ids)).delete(synchronize_session=False)
         db.session.commit()
-        flash('تم حذف المقالات المحددة نهائياً', 'error') # نستخدم error ليتوافق مع لون الحذف في نظامك
+        flash(LANG['flash']['bulk_posts_deleted'], 'error') # نستخدم error ليتوافق مع لون الحذف في نظامك
     else:
-        flash('لم يتم تحديد أي مقالات للحذف', 'error')
+        flash(LANG['flash']['bulk_no_selection'], 'error')
     
     return redirect(request.referrer or '/')
 

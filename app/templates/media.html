@@ -1,10 +1,11 @@
+{# app/templates/media.html #}
 {% extends "layout.html" %}
-{% block title %}مكتبة الصور - My Editor{% endblock %}
+{% block title %}{{ lang.media.page_title }}{% endblock %}
 
 {% block content %}
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-        <h1>مكتبة الصور</h1>
-        <span class="badge">الإجمالي: {{ images|length }}</span>
+        <h1>{{ lang.media.heading }}</h1>
+        <span class="badge">{{ lang.media.total_prefix }} {{ images|length }}</span>
     </div>
 
     <div class="media-grid">
@@ -17,16 +18,16 @@
                 <div class="media-name" title="{{ img.name }}">{{ img.name }}</div>
                 <span class="badge" style="margin-bottom: 10px; display: block;">{{ img.folder }}</span>
                 <div class="media-actions">
-                    <button class="btn btn-secondary" onclick="copyLink('{{ img.path }}')">نسخ</button>
-                    <form action="/delete_media/{{ img.path }}" method="POST" onsubmit="return confirm('حذف الصورة؟');" style="flex: 1; margin:0;">
-                        <button type="submit" class="btn btn-danger" style="width: 100%;">حذف</button>
+                    <button class="btn btn-secondary" onclick="copyLink('{{ img.path }}')">{{ lang.media.copy_btn }}</button>
+                    <form action="/delete_media/{{ img.path }}" method="POST" data-confirm="{{ lang.media.confirm_delete_image }}" onsubmit="return confirm(this.dataset.confirm);" style="flex: 1; margin:0;">
+                        <button type="submit" class="btn btn-danger" style="width: 100%;">{{ lang.common.delete }}</button>
                     </form>
                 </div>
             </div>
         </div>
         {% else %}
         <div style="grid-column: 1 / -1; text-align: center; padding: 50px; border: 1px dashed var(--color-border); color: var(--color-text-muted);">
-            لا توجد صور
+            {{ lang.media.empty_media }}
         </div>
         {% endfor %}
     </div>
@@ -34,10 +35,11 @@
 
 {% block scripts %}
 <script>
-    const LOCAL_ABSOLUTE_PATH = "/home/abd/01_Projects/my-editor/app/static/uploads/"; 
+    const LOCAL_ABSOLUTE_PATH = "/home/abd/01_Projects/my-editor/app/static/uploads/";
+    const PATH_COPIED_ALERT = {{ lang.media.path_copied_alert | tojson }};
     function copyLink(filename) {
         navigator.clipboard.writeText(LOCAL_ABSOLUTE_PATH + filename).then(() => {
-            alert('تم نسخ المسار');
+            alert(PATH_COPIED_ALERT);
         });
     }
 </script>

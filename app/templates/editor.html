@@ -1,69 +1,76 @@
+{# app/templates/editor.html #}
 {% extends "layout.html" %}
-{% block title %}{% if post %}تعديل: {{ post.title }}{% else %}مقال جديد{% endif %}{% endblock %}
+{% block title %}{% if post %}{{ lang.editor.edit_page_title_prefix }} {{ post.title }}{% else %}{{ lang.editor.new_page_title }}{% endif %}{% endblock %}
 
 {% block extra_css %}
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/header@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/code@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/image@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/list@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/table@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/quote@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/@editorjs/embed@latest"></script>
+<script src="{{ url_for('static', filename='editorjs/editorjs.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/header.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/code.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/raw.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/image.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/list.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/table.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/quote.js') }}"></script>
+<script src="{{ url_for('static', filename='editorjs/embed.js') }}"></script>
 {% endblock %}
 
 {% block content %}
-    <h1 style="margin-bottom: 20px;">{% if post %}تعديل المقالة{% else %}إنشاء مقالة{% endif %}</h1>
+    <h1 style="margin-bottom: 20px;">{% if post %}{{ lang.editor.edit_heading }}{% else %}{{ lang.editor.create_heading }}{% endif %}</h1>
     
     <div class="editor-header-grid">
         <select id="siteSelector" class="form-select" onchange="loadCategories()">
-            <option value="">اختر الموقع</option>
+            <option value="">{{ lang.editor.select_site }}</option>
             {% for site in sites %}<option value="{{ site.id }}">{{ site.name }}</option>{% endfor %}
         </select>
         <select id="catSelector" class="form-select" disabled onchange="checkUnlock()">
-            <option value="">اختر القسم</option>
+            <option value="">{{ lang.editor.select_category }}</option>
         </select>
         <select id="postStatus" class="form-select">
-            <option value="draft" {% if post and post.status == 'draft' %}selected{% endif %}>مسودة</option>
-            <option value="published" {% if post and post.status == 'published' %}selected{% endif %}>جاهز للنشر</option>
+            <option value="draft" {% if post and post.status == 'draft' %}selected{% endif %}>{{ lang.editor.status_draft }}</option>
+            <option value="published" {% if post and post.status == 'published' %}selected{% endif %}>{{ lang.editor.status_published }}</option>
         </select>
     </div>
 
     <div class="editor-title-row">
-        <input type="text" id="postTitle" class="form-control" placeholder="عنوان المقالة..." disabled onkeyup="checkUnlock()">
-        <button class="btn btn-black" onclick="savePost()" id="btnSave" disabled><span id="saveText">حفظ</span></button>
-        <button class="btn btn-primary" onclick="generateOutput()" id="btnExport" disabled>تصدير</button>
+        <input type="text" id="postTitle" class="form-control" placeholder="{{ lang.editor.title_placeholder }}" disabled onkeyup="checkUnlock()">
+        <button class="btn btn-black" onclick="savePost()" id="btnSave" disabled><span id="saveText">{{ lang.editor.save_btn }}</span></button>
+        <button class="btn btn-primary" onclick="generateOutput()" id="btnExport" disabled>{{ lang.editor.export_btn }}</button>
     </div>
 
     <div id="editor-wrapper">
         <div id="editor-overlay">
-            <div>يرجى اختيار الموقع والقسم وكتابة العنوان لفتح المحرر</div>
+            <div>{{ lang.editor.locked_overlay_msg }}</div>
+        </div>
+        <div class="editor-mode-bar">
+            <button type="button" id="btnVisualMode" class="mode-tab-btn active" onclick="switchEditorMode('visual')" disabled>{{ lang.editor.visual_mode_btn }}</button>
+            <button type="button" id="btnHtmlMode" class="mode-tab-btn" onclick="switchEditorMode('html')" disabled>{{ lang.editor.html_mode_btn }}</button>
         </div>
         <div id="editorjs"></div>
+        <textarea id="htmlSourceEditor" class="html-source-editor" dir="ltr" placeholder="{{ lang.editor.html_placeholder }}" style="display: none;" disabled></textarea>
     </div>
 
     <div class="status-bar">
         <div>
-            كلمات: <strong id="wordCount">0</strong> | 
-            حروف: <strong id="charCount">0</strong> | 
-            قراءة: <strong id="readTime">0</strong> دقيقة
+            {{ lang.editor.stats_words }} <strong id="wordCount">0</strong> | 
+            {{ lang.editor.stats_chars }} <strong id="charCount">0</strong> | 
+            {{ lang.editor.stats_read_time }} <strong id="readTime">0</strong> {{ lang.editor.stats_minutes_unit }}
         </div>
         <div dir="ltr">
-            Ctrl+S (حفظ) | Ctrl+E (تصدير) | Esc (إغلاق)
+            {{ lang.editor.shortcuts_hint }}
         </div>
     </div>
     
     <div id="exportModal" class="modal-overlay" onclick="if(event.target === this) closeModal()">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modalTitle">كود HTML الجاهز</h3>
-                <button type="button" class="modal-close" onclick="closeModal()">×</button>
+                <h3 id="modalTitle">{{ lang.editor.modal_code_title }}</h3>
+                <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
             </div>
             <textarea id="output" readonly></textarea>
             <div id="previewContent"></div>
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                <button class="btn btn-secondary" onclick="togglePreview()" id="previewBtn">معاينة</button>
-                <button class="btn btn-black" onclick="copyCode()" id="copyBtn">نسخ الكود</button>
+                <button class="btn btn-secondary" onclick="togglePreview()" id="previewBtn">{{ lang.editor.preview_btn }}</button>
+                <button class="btn btn-black" onclick="copyCode()" id="copyBtn">{{ lang.editor.copy_code_btn }}</button>
             </div>
         </div>
     </div>
@@ -71,9 +78,16 @@
 
 {% block scripts %}
 <script>
+    const EDITOR_LANG = {{ lang.editor | tojson }};
     let currentPostId = {% if post %}{{ post.id }}{% else %}null{% endif %};
     let initialData = {% if post and post.content %}{{ post.content | safe }}{% else %}{ blocks: [] }{% endif %};
     let autoSaveTimer;
+    let currentMode = 'visual';
+    let isSwitchingMode = false;
+
+    const LOCAL_ABSOLUTE_PATH = "{{ settings.get('local_export_path', '') }}";
+    const SUPPORTS_NESTED_LIST = (typeof window.EditorjsList !== 'undefined' || typeof window.NestedList !== 'undefined');
+    const INLINE_HTML_TAGS = new Set(['b', 'strong', 'i', 'em', 'u', 's', 'a', 'mark', 'code', 'br']);
 
     const editor = new EditorJS({
         holder: 'editorjs', 
@@ -83,9 +97,14 @@
             header: {
                 class: typeof window.Header !== 'undefined' ? window.Header : Header,
                 inlineToolbar: true,
-                config: { placeholder: 'اكتب العنوان هنا...', levels: [2, 3, 4], defaultLevel: 2 }
+                config: { placeholder: EDITOR_LANG.header_placeholder, levels: [2, 3, 4], defaultLevel: 2 }
             }, 
-            code: { class: typeof window.CodeTool !== 'undefined' ? window.CodeTool : CodeTool }, 
+            code: { class: typeof window.CodeTool !== 'undefined' ? window.CodeTool : CodeTool },
+            raw: {
+                class: typeof window.RawTool !== 'undefined' ? window.RawTool : RawTool,
+                inlineToolbar: true,
+                config: { placeholder: EDITOR_LANG.raw_placeholder }
+            },
             image: { 
                 class: typeof window.ImageTool !== 'undefined' ? window.ImageTool : ImageTool, 
                 config: { 
@@ -111,7 +130,7 @@
             quote: {
                 class: typeof window.Quote !== 'undefined' ? window.Quote : Quote,
                 inlineToolbar: true,
-                config: { quotePlaceholder: 'اكتب الاقتباس هنا...', captionPlaceholder: 'اسم الكاتب أو المصدر' }
+                config: { quotePlaceholder: EDITOR_LANG.quote_placeholder, captionPlaceholder: EDITOR_LANG.quote_caption_placeholder }
             },
             embed: {
                 class: typeof window.Embed !== 'undefined' ? window.Embed : Embed,
@@ -127,7 +146,7 @@
         document.getElementById('postTitle').value = "{{ post.title }}";
         fetch(`/api/categories/{{ post.site_id }}`).then(res => res.json()).then(data => {
             const catSelect = document.getElementById('catSelector');
-            catSelect.innerHTML = '<option value="">اختر القسم</option>';
+            catSelect.innerHTML = `<option value="">${EDITOR_LANG.select_category}</option>`;
             data.forEach(cat => {
                 let isSelected = (cat.id == {{ post.category_id }}) ? 'selected' : '';
                 catSelect.innerHTML += `<option value="${cat.id}" ${isSelected}>${cat.name}</option>`;
@@ -141,9 +160,9 @@
     function loadCategories() {
         const siteId = document.getElementById('siteSelector').value;
         const catSelect = document.getElementById('catSelector');
-        if (!siteId) { catSelect.innerHTML = '<option value="">اختر القسم</option>'; catSelect.disabled = true; checkUnlock(); return; }
+        if (!siteId) { catSelect.innerHTML = `<option value="">${EDITOR_LANG.select_category}</option>`; catSelect.disabled = true; checkUnlock(); return; }
         fetch(`/api/categories/${siteId}`).then(res => res.json()).then(data => {
-            catSelect.innerHTML = '<option value="">اختر القسم</option>';
+            catSelect.innerHTML = `<option value="">${EDITOR_LANG.select_category}</option>`;
             data.forEach(cat => { catSelect.innerHTML += `<option value="${cat.id}" data-format='${cat.image_format || "" }'>${cat.name}</option>`; });
             catSelect.disabled = false; checkUnlock();
         });
@@ -156,19 +175,37 @@
         const overlay = document.getElementById('editor-overlay');
         const btnSave = document.getElementById('btnSave');
         const btnExport = document.getElementById('btnExport');
+        const btnVisualMode = document.getElementById('btnVisualMode');
+        const btnHtmlMode = document.getElementById('btnHtmlMode');
+        const htmlSourceEditor = document.getElementById('htmlSourceEditor');
 
         if (siteId && catId) {
             titleInput.disabled = false;
-            if(titleInput.value.trim() !== '') {
-                overlay.style.display = 'none'; btnSave.disabled = false; btnExport.disabled = false;
+            if (titleInput.value.trim() !== '') {
+                overlay.style.display = 'none';
+                btnSave.disabled = false;
+                btnExport.disabled = false;
+                btnVisualMode.disabled = false;
+                btnHtmlMode.disabled = false;
+                htmlSourceEditor.disabled = false;
                 startAutoSave();
             } else { lockEditor(overlay, btnSave, btnExport, titleInput, false); }
         } else { lockEditor(overlay, btnSave, btnExport, titleInput, true); }
     }
 
     function lockEditor(overlay, btnSave, btnExport, titleInput, disableTitle) {
-        if(disableTitle) titleInput.disabled = true;
-        overlay.style.display = 'flex'; btnSave.disabled = true; btnExport.disabled = true; clearInterval(autoSaveTimer);
+        const btnVisualMode = document.getElementById('btnVisualMode');
+        const btnHtmlMode = document.getElementById('btnHtmlMode');
+        const htmlSourceEditor = document.getElementById('htmlSourceEditor');
+
+        if (disableTitle) titleInput.disabled = true;
+        overlay.style.display = 'flex';
+        btnSave.disabled = true;
+        btnExport.disabled = true;
+        if (btnVisualMode) btnVisualMode.disabled = true;
+        if (btnHtmlMode) btnHtmlMode.disabled = true;
+        if (htmlSourceEditor) htmlSourceEditor.disabled = true;
+        clearInterval(autoSaveTimer);
     }
 
     function startAutoSave() {
@@ -179,12 +216,428 @@
     function showNotification(message, type) {
         const alertsArea = document.getElementById('alertsArea');
         if(!alertsArea) return;
-        const bsType = type === 'success' ? 'alert-success' : 'alert-danger';
+        const alertType = type === 'success' ? 'alert-success' : 'alert-danger';
         const alertDiv = document.createElement('div');
-        alertDiv.className = `alert ${bsType}`;
+        alertDiv.className = `alert ${alertType}`;
         alertDiv.innerHTML = `${message}`;
         alertsArea.appendChild(alertDiv);
         setTimeout(() => { if(alertDiv) alertDiv.remove(); }, 3000);
+    }
+
+    // Escape raw code entities for safe HTML serialization and round-trip parsing
+    function escapeCodeEntities(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    // Restore relative web upload path when an image src begins with LOCAL_ABSOLUTE_PATH
+    function normalizeImageWebPath(src) {
+        if (!src) return '';
+        const cleanSrc = src.trim();
+        if (LOCAL_ABSOLUTE_PATH && cleanSrc.startsWith(LOCAL_ABSOLUTE_PATH)) {
+            const relPath = cleanSrc.slice(LOCAL_ABSOLUTE_PATH.length).replace(/^\/+/, '');
+            return '/static/uploads/' + relPath;
+        }
+        if (cleanSrc.includes('/static/uploads/')) {
+            return '/static/uploads/' + cleanSrc.split('/static/uploads/')[1];
+        }
+        return cleanSrc;
+    }
+
+    // Serialize Editor.js blocks array into clean semantic HTML
+    function blocksToHtml(blocks, forExport = false) {
+        let finalHtml = '';
+
+        (blocks || []).forEach(block => {
+            if (!block || !block.type || !block.data) return;
+
+            if (block.type === 'paragraph') {
+                finalHtml += `<p>${block.data.text || ''}</p>\n\n`;
+            } else if (block.type === 'header') {
+                const level = [2, 3, 4].includes(Number(block.data.level)) ? Number(block.data.level) : 2;
+                finalHtml += `<h${level}>${block.data.text || ''}</h${level}>\n\n`;
+            } else if (block.type === 'code') {
+                finalHtml += `<pre><code>${escapeCodeEntities(block.data.code)}</code></pre>\n\n`;
+            } else if (block.type === 'raw') {
+                finalHtml += `${block.data.html || ''}\n\n`;
+            } else if (block.type === 'image') {
+                const rawUrl = (block.data.file && block.data.file.url) ? block.data.file.url : (block.data.url || '');
+                let fullPath = rawUrl;
+                if (forExport) {
+                    if (rawUrl.includes('/static/uploads/')) {
+                        const relPath = rawUrl.split('/static/uploads/')[1];
+                        fullPath = LOCAL_ABSOLUTE_PATH + relPath;
+                    }
+                } else {
+                    fullPath = normalizeImageWebPath(rawUrl);
+                }
+                const captionAttr = String(block.data.caption || '').replace(/"/g, '&quot;');
+                finalHtml += `<img src="${fullPath}" alt="${captionAttr}" />\n\n`;
+            } else if (block.type === 'list') {
+                const listTag = block.data.style === 'ordered' ? 'ol' : 'ul';
+                let startAttr = '';
+                if (block.data.style === 'ordered' && block.data.meta && block.data.meta.start) {
+                    startAttr = ` start="${block.data.meta.start}"`;
+                }
+
+                const renderItems = (items) => {
+                    return (items || []).map(item => {
+                        if (typeof item === 'string') return `<li>${item}</li>`;
+                        let liContent = item.content || '';
+                        if (item.items && item.items.length > 0) {
+                            let nestedStartAttr = '';
+                            if (listTag === 'ol' && item.meta && item.meta.start) {
+                                nestedStartAttr = ` start="${item.meta.start}"`;
+                            }
+                            liContent += `\n<${listTag}${nestedStartAttr}>\n${renderItems(item.items)}\n</${listTag}>\n`;
+                        }
+                        return `<li>${liContent}</li>`;
+                    }).join('\n');
+                };
+
+                finalHtml += `<${listTag}${startAttr}>\n${renderItems(block.data.items)}\n</${listTag}>\n\n`;
+            } else if (block.type === 'table') {
+                let tableHtml = '<table class="table">\n';
+                (block.data.content || []).forEach((row, index) => {
+                    tableHtml += '<tr>\n';
+                    (row || []).forEach(cell => {
+                        const cellTag = (index === 0 && block.data.withHeadings) ? 'th' : 'td';
+                        tableHtml += `<${cellTag}>${cell}</${cellTag}>`;
+                    });
+                    tableHtml += '\n</tr>\n';
+                });
+                tableHtml += '</table>\n\n';
+                finalHtml += tableHtml;
+            } else if (block.type === 'quote') {
+                finalHtml += `<blockquote>\n  <p>${block.data.text || ''}</p>\n  <footer>${block.data.caption || ''}</footer>\n</blockquote>\n\n`;
+            } else if (block.type === 'embed') {
+                const width = block.data.width || 580;
+                const height = block.data.height || 320;
+                finalHtml += `<iframe src="${block.data.embed || ''}" width="${width}" height="${height}" frameborder="0" allowfullscreen></iframe>\n\n`;
+            }
+        });
+
+        return finalHtml;
+    }
+
+    // Build an Editor.js image block from an <img> DOM element
+    function buildImageBlock(imgEl, captionOverride = '') {
+        const src = normalizeImageWebPath(imgEl.getAttribute('src') || '');
+        const caption = captionOverride || imgEl.getAttribute('alt') || '';
+        return {
+            type: 'image',
+            data: {
+                file: { url: src },
+                caption: caption,
+                withBorder: false,
+                withBackground: false,
+                stretched: false
+            }
+        };
+    }
+
+    // Recursively parse <ul> / <ol> items into Editor.js list items
+    function parseHtmlListItems(listEl) {
+        const items = [];
+        Array.from(listEl.children).forEach(child => {
+            if (child.tagName.toLowerCase() !== 'li') return;
+            const liClone = child.cloneNode(true);
+            let nestedItems = [];
+            const itemMeta = {};
+
+            Array.from(liClone.children).forEach(sub => {
+                const subTag = sub.tagName.toLowerCase();
+                if (subTag === 'ul' || subTag === 'ol') {
+                    if (subTag === 'ol' && sub.hasAttribute('start')) {
+                        const nStart = parseInt(sub.getAttribute('start'), 10);
+                        if (!isNaN(nStart)) itemMeta.start = nStart;
+                    }
+                    nestedItems = nestedItems.concat(parseHtmlListItems(sub));
+                    sub.remove();
+                }
+            });
+
+            const content = liClone.innerHTML.trim();
+            if (SUPPORTS_NESTED_LIST) {
+                items.push({ content: content, meta: itemMeta, items: nestedItems });
+            } else {
+                items.push(content);
+            }
+        });
+        return items;
+    }
+
+    // Parse an <iframe> into an Editor.js embed block if it matches enabled services, otherwise raw HTML
+    function parseIframeElement(iframeEl) {
+        const src = (iframeEl.getAttribute('src') || '').trim();
+        const width = parseInt(iframeEl.getAttribute('width'), 10) || 580;
+        const height = parseInt(iframeEl.getAttribute('height'), 10) || 320;
+
+        const ytMatch = src.match(/(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/)([a-zA-Z0-9_-]+)/i);
+        if (ytMatch) {
+            return {
+                type: 'embed',
+                data: {
+                    service: 'youtube',
+                    source: `https://www.youtube.com/watch?v=${ytMatch[1]}`,
+                    embed: src,
+                    width: width,
+                    height: height,
+                    caption: ''
+                }
+            };
+        }
+
+        const vimeoMatch = src.match(/player\.vimeo\.com\/video\/(\d+)/i);
+        if (vimeoMatch) {
+            return {
+                type: 'embed',
+                data: {
+                    service: 'vimeo',
+                    source: `https://vimeo.com/${vimeoMatch[1]}`,
+                    embed: src,
+                    width: width,
+                    height: height,
+                    caption: ''
+                }
+            };
+        }
+
+        if (/(?:twitframe\.com\/show|platform\.twitter\.com\/embed)/i.test(src)) {
+            return {
+                type: 'embed',
+                data: {
+                    service: 'twitter',
+                    source: src,
+                    embed: src,
+                    width: width,
+                    height: height,
+                    caption: ''
+                }
+            };
+        }
+
+        return { type: 'raw', data: { html: iframeEl.outerHTML } };
+    }
+
+    // Parse an HTML string into an Editor.js-compatible blocks array using browser DOMParser
+    function htmlToBlocks(htmlString) {
+        if (!htmlString || !htmlString.trim()) return [];
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+        const blocks = [];
+        let inlineBuffer = '';
+
+        const flushInlineBuffer = () => {
+            if (!inlineBuffer.trim()) {
+                inlineBuffer = '';
+                return;
+            }
+            const chunks = inlineBuffer.split(/\n\s*\n+/);
+            chunks.forEach(chunk => {
+                if (chunk.trim()) {
+                    blocks.push({ type: 'paragraph', data: { text: chunk.trim() } });
+                }
+            });
+            inlineBuffer = '';
+        };
+
+        Array.from(doc.body.childNodes).forEach(node => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                inlineBuffer += escapeCodeEntities(node.textContent);
+                return;
+            }
+
+            if (node.nodeType === Node.COMMENT_NODE) {
+                flushInlineBuffer();
+                blocks.push({ type: 'raw', data: { html: `<!--${node.nodeValue}-->` } });
+                return;
+            }
+
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+            const el = node;
+            const tag = el.tagName.toLowerCase();
+
+            if (INLINE_HTML_TAGS.has(tag)) {
+                inlineBuffer += el.outerHTML;
+                return;
+            }
+
+            flushInlineBuffer();
+
+            if (tag === 'p') {
+                const meaningfulChildren = Array.from(el.childNodes).filter(
+                    n => !(n.nodeType === Node.TEXT_NODE && !n.textContent.trim())
+                );
+                if (
+                    meaningfulChildren.length === 1 &&
+                    meaningfulChildren[0].nodeType === Node.ELEMENT_NODE &&
+                    meaningfulChildren[0].tagName.toLowerCase() === 'img'
+                ) {
+                    blocks.push(buildImageBlock(meaningfulChildren[0]));
+                } else {
+                    blocks.push({ type: 'paragraph', data: { text: el.innerHTML.trim() } });
+                }
+            } else if (/^h[1-6]$/.test(tag)) {
+                const rawLevel = parseInt(tag.substring(1), 10);
+                const clampedLevel = Math.min(4, Math.max(2, rawLevel));
+                blocks.push({ type: 'header', data: { text: el.innerHTML.trim(), level: clampedLevel } });
+            } else if (tag === 'pre') {
+                let codeTarget = el;
+                const nonWsChildren = Array.from(el.childNodes).filter(
+                    n => !(n.nodeType === Node.TEXT_NODE && !n.textContent.trim())
+                );
+                if (
+                    nonWsChildren.length === 1 &&
+                    nonWsChildren[0].nodeType === Node.ELEMENT_NODE &&
+                    nonWsChildren[0].tagName.toLowerCase() === 'code'
+                ) {
+                    codeTarget = nonWsChildren[0];
+                }
+                blocks.push({ type: 'code', data: { code: codeTarget.textContent || '' } });
+            } else if (tag === 'img') {
+                blocks.push(buildImageBlock(el));
+            } else if (tag === 'figure') {
+                const childTags = Array.from(el.children).map(c => c.tagName.toLowerCase());
+                const imgEl = el.querySelector('img');
+                if (imgEl && childTags.every(t => t === 'img' || t === 'figcaption') && el.querySelectorAll('img').length === 1) {
+                    const figCap = el.querySelector('figcaption');
+                    const captionText = figCap ? figCap.innerHTML.trim() : '';
+                    blocks.push(buildImageBlock(imgEl, captionText));
+                } else {
+                    blocks.push({ type: 'raw', data: { html: el.outerHTML } });
+                }
+            } else if (tag === 'ul' || tag === 'ol') {
+                const style = tag === 'ol' ? 'ordered' : 'unordered';
+                const meta = {};
+                if (style === 'ordered' && el.hasAttribute('start')) {
+                    const startVal = parseInt(el.getAttribute('start'), 10);
+                    if (!isNaN(startVal)) meta.start = startVal;
+                }
+                blocks.push({
+                    type: 'list',
+                    data: {
+                        style: style,
+                        meta: meta,
+                        items: parseHtmlListItems(el)
+                    }
+                });
+            } else if (tag === 'table') {
+                const rows = Array.from(el.querySelectorAll('tr')).filter(tr => tr.closest('table') === el);
+                if (rows.length > 0) {
+                    const firstRow = rows[0];
+                    const inThead = firstRow.parentElement && firstRow.parentElement.tagName.toLowerCase() === 'thead';
+                    const hasTh = Array.from(firstRow.children).some(c => c.tagName.toLowerCase() === 'th');
+                    const withHeadings = Boolean(inThead || hasTh);
+
+                    let maxCols = 0;
+                    const rawRows = rows.map(tr => {
+                        const cells = Array.from(tr.children)
+                            .filter(c => ['td', 'th'].includes(c.tagName.toLowerCase()))
+                            .map(c => c.innerHTML.trim());
+                        if (cells.length > maxCols) maxCols = cells.length;
+                        return cells;
+                    }).filter(r => r.length > 0);
+
+                    const normalizedRows = rawRows.map(r => {
+                        while (r.length < maxCols) r.push('');
+                        return r;
+                    });
+
+                    if (normalizedRows.length > 0) {
+                        blocks.push({ type: 'table', data: { withHeadings: withHeadings, content: normalizedRows } });
+                    } else {
+                        blocks.push({ type: 'raw', data: { html: el.outerHTML } });
+                    }
+                } else {
+                    blocks.push({ type: 'raw', data: { html: el.outerHTML } });
+                }
+            } else if (tag === 'blockquote') {
+                const quoteClone = el.cloneNode(true);
+                let caption = '';
+                const captionEl = quoteClone.querySelector('footer, cite');
+                if (captionEl) {
+                    caption = captionEl.innerHTML.trim();
+                    captionEl.remove();
+                }
+                const pEls = quoteClone.querySelectorAll('p');
+                let quoteText = '';
+                if (pEls.length > 0) {
+                    quoteText = Array.from(pEls).map(p => p.innerHTML.trim()).join('<br>');
+                } else {
+                    quoteText = quoteClone.innerHTML.trim();
+                }
+                blocks.push({ type: 'quote', data: { text: quoteText, caption: caption, alignment: 'left' } });
+            } else if (tag === 'iframe') {
+                blocks.push(parseIframeElement(el));
+            } else {
+                blocks.push({ type: 'raw', data: { html: el.outerHTML } });
+            }
+        });
+
+        flushInlineBuffer();
+        return blocks;
+    }
+
+    // Switch live between Visual Mode (Editor.js) and Direct HTML Mode
+    async function switchEditorMode(targetMode) {
+        if (targetMode === currentMode || isSwitchingMode) return;
+        const editorDiv = document.getElementById('editorjs');
+        const htmlSourceEditor = document.getElementById('htmlSourceEditor');
+        const btnVisualMode = document.getElementById('btnVisualMode');
+        const btnHtmlMode = document.getElementById('btnHtmlMode');
+
+        if (btnVisualMode.disabled || btnHtmlMode.disabled) return;
+        isSwitchingMode = true;
+
+        try {
+            await editor.isReady;
+
+            if (targetMode === 'html') {
+                const outputData = await editor.save();
+                const htmlCode = blocksToHtml(outputData.blocks || [], false);
+                htmlSourceEditor.value = htmlCode.trim() ? htmlCode.trim() + '\n' : '';
+                editorDiv.style.display = 'none';
+                htmlSourceEditor.style.display = 'block';
+                btnVisualMode.classList.remove('active');
+                btnHtmlMode.classList.add('active');
+                currentMode = 'html';
+                updateStats();
+                htmlSourceEditor.focus();
+            } else {
+                const parsedBlocks = htmlToBlocks(htmlSourceEditor.value);
+                htmlSourceEditor.style.display = 'none';
+                editorDiv.style.display = 'block';
+                if (parsedBlocks.length === 0) {
+                    editor.clear();
+                } else {
+                    await editor.render({ blocks: parsedBlocks });
+                }
+                btnHtmlMode.classList.remove('active');
+                btnVisualMode.classList.add('active');
+                currentMode = 'visual';
+                updateStats();
+                setTimeout(updateStats, 50);
+            }
+        } catch (err) {
+            showNotification(EDITOR_LANG.err_mode_switch, "error");
+        } finally {
+            isSwitchingMode = false;
+        }
+    }
+
+    // Retrieve structured Editor.js payload regardless of the currently active mode
+    async function resolveCurrentEditorData() {
+        if (currentMode === 'html') {
+            const blocks = htmlToBlocks(document.getElementById('htmlSourceEditor').value);
+            return { time: Date.now(), blocks: blocks };
+        }
+        await editor.isReady;
+        return await editor.save();
     }
 
     function savePost(isAutoSave = false) {
@@ -192,128 +645,85 @@
         const cat_id = document.getElementById('catSelector').value;
         const site_id = document.getElementById('siteSelector').value;
         const status = document.getElementById('postStatus').value;
-        const btnSave = document.getElementById('btnSave');
         const saveText = document.getElementById('saveText');
 
-        if (!isAutoSave) { saveText.innerText = 'جاري الحفظ...'; }
+        if (!isAutoSave) { saveText.innerText = EDITOR_LANG.saving_state; }
 
-        editor.save().then((outputData) => {
+        resolveCurrentEditorData().then((outputData) => {
             fetch('/api/save_post', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ post_id: currentPostId, title: title, category_id: cat_id, site_id: site_id, content: outputData, status: status })
             }).then(res => res.json()).then(data => {
                 if (data.status === 'error' && !isAutoSave) { 
-                    showNotification(data.message, "error"); saveText.innerText = 'حفظ';
+                    showNotification(data.message, "error"); saveText.innerText = EDITOR_LANG.save_btn;
                 } else if(data.status === 'success') {
                     if (!isAutoSave) {
-                        saveText.innerText = 'تم الحفظ';
-                        setTimeout(() => { saveText.innerText = 'حفظ'; }, 2000);
+                        saveText.innerText = EDITOR_LANG.saved_state;
+                        setTimeout(() => { saveText.innerText = EDITOR_LANG.save_btn; }, 2000);
                     }
                     if (!currentPostId && data.post_id) { currentPostId = data.post_id; window.history.replaceState({}, '', '/editor/' + currentPostId); }
                 }
             }).catch(err => {
-                if (!isAutoSave) { saveText.innerText = 'حفظ'; showNotification("حدث خطأ أثناء الاتصال بالخادم", "error"); }
+                if (!isAutoSave) { saveText.innerText = EDITOR_LANG.save_btn; showNotification(EDITOR_LANG.err_server_connection, "error"); }
             });
+        }).catch(() => {
+            if (!isAutoSave) { saveText.innerText = EDITOR_LANG.save_btn; showNotification(EDITOR_LANG.err_read_content, "error"); }
         });
     }
 
-    const LOCAL_ABSOLUTE_PATH = "{{ settings.get('local_export_path', '') }}"; 
-
     function generateOutput(autoCopy = false) {
-        // رسالة تأكيد للكونسول للتأكد من أن الكود الجديد يعمل
-        console.log("تم تشغيل كود التصدير الجديد..."); 
-        
-        editor.save().then((outputData) => {
-            let finalHtml = '';
-            
-            outputData.blocks.forEach(block => {
-                if (block.type === 'paragraph') { finalHtml += `<p>${block.data.text}</p>\n\n`; }
-                else if (block.type === 'header') { finalHtml += `<h${block.data.level}>${block.data.text}</h${block.data.level}>\n\n`; }
-                else if (block.type === 'code') { finalHtml += `<pre><code>${block.data.code}</code></pre>\n\n`; }
-                else if (block.type === 'image') {
-                    let relPath = block.data.file.url.split('/static/uploads/')[1];
-                    let fullPath = LOCAL_ABSOLUTE_PATH + relPath;
-                    finalHtml += `<img src="${fullPath}" alt="${block.data.caption || ''}" />\n\n`;
-                }
-                else if (block.type === 'list') {
-                    const listTag = block.data.style === 'ordered' ? 'ol' : 'ul';
-                    
-                    // استخراج رقم البداية للقائمة الرئيسية
-                    let startAttr = '';
-                    if (block.data.style === 'ordered' && block.data.meta && block.data.meta.start) {
-                        startAttr = ` start="${block.data.meta.start}"`;
-                    }
+        resolveCurrentEditorData().then((outputData) => {
+            const finalHtml = blocksToHtml(outputData.blocks || [], true);
 
-                    const renderItems = (items) => {
-                        return items.map(item => {
-                            if (typeof item === 'string') return `<li>${item}</li>`;
-                            else {
-                                let liContent = item.content || '';
-                                if (item.items && item.items.length > 0) { 
-                                    let nestedStartAttr = '';
-                                    if (listTag === 'ol' && item.meta && item.meta.start) {
-                                        nestedStartAttr = ` start="${item.meta.start}"`;
-                                    }
-                                    liContent += `\n<${listTag}${nestedStartAttr}>\n${renderItems(item.items)}\n</${listTag}>\n`; 
-                                }
-                                return `<li>${liContent}</li>`;
-                            }
-                        }).join('');
-                    };
-                    
-                    // إضافة السمة للقائمة
-                    finalHtml += `<${listTag}${startAttr}>\n${renderItems(block.data.items)}\n</${listTag}>\n\n`;
-                }
-                else if (block.type === 'table') {
-                    let tableHtml = '<table class="table">\n';
-                    block.data.content.forEach((row, index) => {
-                        tableHtml += '<tr>\n';
-                        row.forEach(cell => {
-                            const cellTag = (index === 0 && block.data.withHeadings) ? 'th' : 'td';
-                            tableHtml += `<${cellTag}>${cell}</${cellTag}>`;
-                        });
-                        tableHtml += '\n</tr>\n';
-                    });
-                    tableHtml += '</table>\n\n';
-                    finalHtml += tableHtml;
-                }
-                else if (block.type === 'quote') { finalHtml += `<blockquote>\n  <p>${block.data.text}</p>\n  <footer>${block.data.caption}</footer>\n</blockquote>\n\n`; }
-                else if (block.type === 'embed') { finalHtml += `<iframe src="${block.data.embed}" width="${block.data.width}" height="${block.data.height}" frameborder="0" allowfullscreen></iframe>\n\n`; }
-            });
-            
             document.getElementById('output').value = finalHtml;
             document.getElementById('previewContent').innerHTML = finalHtml;
             document.getElementById('exportModal').style.display = 'flex';
-            if(autoCopy) { setTimeout(copyCode, 100); }
-            
-        }).catch((error) => { showNotification("حدث خطأ أثناء معالجة المقال", "error"); });
+            if (autoCopy) { setTimeout(copyCode, 100); }
+        }).catch(() => { showNotification(EDITOR_LANG.err_process_post, "error"); });
     }
 
     function togglePreview() {
         const outputText = document.getElementById('output'); const previewContent = document.getElementById('previewContent'); const previewBtn = document.getElementById('previewBtn'); const modalTitle = document.getElementById('modalTitle');
-        if (outputText.style.display === 'none') { outputText.style.display = 'block'; previewContent.style.display = 'none'; previewBtn.innerHTML = 'معاينة'; modalTitle.innerHTML = 'كود HTML الجاهز'; } 
-        else { outputText.style.display = 'none'; previewContent.style.display = 'block'; previewBtn.innerHTML = 'عرض الكود'; modalTitle.innerHTML = 'معاينة المقالة'; }
+        if (outputText.style.display === 'none') { outputText.style.display = 'block'; previewContent.style.display = 'none'; previewBtn.innerText = EDITOR_LANG.preview_btn; modalTitle.innerText = EDITOR_LANG.modal_code_title; } 
+        else { outputText.style.display = 'none'; previewContent.style.display = 'block'; previewBtn.innerText = EDITOR_LANG.show_code_btn; modalTitle.innerText = EDITOR_LANG.modal_preview_title; }
     }
 
     function copyCode() {
         const outputText = document.getElementById('output'); outputText.select(); document.execCommand('copy');
-        const copyBtn = document.getElementById('copyBtn'); copyBtn.innerText = 'تم النسخ'; showNotification("تم النسخ بنجاح", "success");
-        setTimeout(() => { copyBtn.innerText = 'نسخ الكود'; }, 2000);
+        const copyBtn = document.getElementById('copyBtn'); copyBtn.innerText = EDITOR_LANG.copied_btn_state; showNotification(EDITOR_LANG.copied_notification, "success");
+        setTimeout(() => { copyBtn.innerText = EDITOR_LANG.copy_code_btn; }, 2000);
     }
 
-    function closeModal() { document.getElementById('exportModal').style.display = 'none'; document.getElementById('copyBtn').innerText = 'نسخ الكود'; }
+    function closeModal() { document.getElementById('exportModal').style.display = 'none'; document.getElementById('copyBtn').innerText = EDITOR_LANG.copy_code_btn; }
 
     function updateStats() {
-        const editorDiv = document.getElementById('editorjs'); const text = editorDiv.innerText || editorDiv.textContent;
-        let charCount = text.length; let words = text.trim().split(/\s+/).filter(word => word.length > 0); let wordCount = words.length; let readTime = Math.ceil(wordCount / 200) || 1;
-        document.getElementById('wordCount').innerText = wordCount; document.getElementById('charCount').innerText = charCount; document.getElementById('readTime').innerText = readTime;
+        let text = '';
+        if (currentMode === 'html') {
+            const rawHtml = document.getElementById('htmlSourceEditor').value;
+            const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+            text = (doc.body.textContent || '')
+                .replace(/[ \t]+/g, ' ')
+                .replace(/\n\s*\n+/g, '\n')
+                .trim();
+        } else {
+            const editorDiv = document.getElementById('editorjs');
+            text = editorDiv.innerText || editorDiv.textContent || '';
+        }
+        let charCount = text.length;
+        let words = text.trim().split(/\s+/).filter(word => word.length > 0);
+        let wordCount = words.length;
+        let readTime = Math.ceil(wordCount / 200) || 1;
+        document.getElementById('wordCount').innerText = wordCount;
+        document.getElementById('charCount').innerText = charCount;
+        document.getElementById('readTime').innerText = readTime;
     }
 
     document.getElementById('editorjs').addEventListener('keyup', updateStats);
+    document.getElementById('htmlSourceEditor').addEventListener('input', updateStats);
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') { if(document.getElementById('exportModal').style.display === 'flex') { closeModal(); } }
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if(!document.getElementById('btnSave').disabled) { savePost(); } }
-        if ((e.ctrlKey || e.metaKey) && e.key === 'e') { e.preventDefault(); if(!document.getElementById('btnExport').disabled) { generateOutput(true); } }
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) { e.preventDefault(); if(!document.getElementById('btnSave').disabled) { savePost(); } }
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'e' || e.code === 'KeyE')) { e.preventDefault(); if(!document.getElementById('btnExport').disabled) { generateOutput(true); } }
     });
 </script>
 {% endblock %}

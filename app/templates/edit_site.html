@@ -1,17 +1,18 @@
+{# app/templates/edit_site.html #}
 {% extends "layout.html" %}
-{% block title %}تعديل الموقع - My Editor{% endblock %}
+{% block title %}{{ lang.edit_site.page_title }}{% endblock %}
 
 {% block content %}
 <div class="card" style="max-width: 500px; margin: 40px auto;">
-    <h2 class="card-title">تعديل اسم الموقع</h2>
+    <h2 class="card-title">{{ lang.edit_site.heading }}</h2>
     <form action="/edit_site/{{ site.id }}" method="POST">
         <div class="form-group">
-            <label class="form-label">الاسم</label>
+            <label class="form-label">{{ lang.edit_site.name_label }}</label>
             <input type="text" class="form-control" name="name" value="{{ site.name }}" required>
         </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button type="submit" class="btn btn-primary" style="flex: 1;">حفظ</button>
-            <a href="/" class="btn btn-secondary" style="flex: 1; text-align: center;">إلغاء</a>
+            <button type="submit" class="btn btn-primary" style="flex: 1;">{{ lang.common.save }}</button>
+            <a href="/" class="btn btn-secondary" style="flex: 1; text-align: center;">{{ lang.edit_site.cancel_btn }}</a>
         </div>
     </form>
 </div>

@@ -1,36 +1,41 @@
+{# app/templates/tashkeel.html #}
 {% extends "layout.html" %}
-{% block title %}لوحة التشكيل - مسوده{% endblock %}
+{% block title %}{{ lang.tashkeel.page_title }}{% endblock %}
 
 
 {% block content %}
 <div class="card">
     <div class="tashkeel-header">
-        <h2>لوحة التشكيل</h2>
-        <p class="text-muted">اكتب النص، وعند الحاجة للتشكيل اضغط على الحركة لتضاف مباشرة على الحرف الأخير.</p>
+        <h2>{{ lang.tashkeel.heading }}</h2>
+        <p class="text-muted">{{ lang.tashkeel.subtitle }}</p>
     </div>
 
     <div class="tashkeel-grid">
-        <button class="tashkeel-btn" data-char="َ">َ <span>فتحة</span></button>
-        <button class="tashkeel-btn" data-char="ً">ً <span>تنوين فتح</span></button>
-        <button class="tashkeel-btn" data-char="ُ">ُ <span>ضمة</span></button>
-        <button class="tashkeel-btn" data-char="ٌ">ٌ <span>تنوين ضم</span></button>
-        <button class="tashkeel-btn" data-char="ِ">ِ <span>كسرة</span></button>
-        <button class="tashkeel-btn" data-char="ٍ">ٍ <span>تنوين كسر</span></button>
-        <button class="tashkeel-btn" data-char="ْ">ْ <span>سكون</span></button>
-        <button class="tashkeel-btn" data-char="ّ">ّ <span>شدة</span></button>
+        <button class="tashkeel-btn" data-char="َ">َ <span>{{ lang.tashkeel.fatha }}</span></button>
+        <button class="tashkeel-btn" data-char="ً">ً <span>{{ lang.tashkeel.tanween_fath }}</span></button>
+        <button class="tashkeel-btn" data-char="ُ">ُ <span>{{ lang.tashkeel.damma }}</span></button>
+        <button class="tashkeel-btn" data-char="ٌ">ٌ <span>{{ lang.tashkeel.tanween_damm }}</span></button>
+        <button class="tashkeel-btn" data-char="ِ">ِ <span>{{ lang.tashkeel.kasra }}</span></button>
+        <button class="tashkeel-btn" data-char="ٍ">ٍ <span>{{ lang.tashkeel.tanween_kasr }}</span></button>
+        <button class="tashkeel-btn" data-char="ْ">ْ <span>{{ lang.tashkeel.sukun }}</span></button>
+        <button class="tashkeel-btn" data-char="ّ">ّ <span>{{ lang.tashkeel.shadda }}</span></button>
     </div>
 
-    <textarea id="tashkeelInput" class="editor-area" placeholder="اكتب النص هنا..."></textarea>
+    <textarea id="tashkeelInput" class="editor-area" placeholder="{{ lang.tashkeel.input_placeholder }}"></textarea>
 
     <div class="actions-bar">
-        <button id="copyBtn" class="btn btn-primary">نسخ النص</button>
-        <button id="clearBtn" class="btn btn-secondary">مسح الكل</button>
+        <button id="copyBtn" class="btn btn-primary">{{ lang.tashkeel.copy_btn }}</button>
+        <button id="clearBtn" class="btn btn-secondary">{{ lang.tashkeel.clear_btn }}</button>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+    const COPIED_FEEDBACK_TEXT = {{ lang.tashkeel.copied_feedback | tojson }};
+    const COPY_BTN_TEXT = {{ lang.tashkeel.copy_btn | tojson }};
+    const CONFIRM_CLEAR_MSG = {{ lang.tashkeel.confirm_clear | tojson }};
+
     const textarea = document.getElementById('tashkeelInput');
     const buttons = document.querySelectorAll('.tashkeel-btn');
     const copyBtn = document.getElementById('copyBtn');
@@ -61,16 +66,15 @@
         document.execCommand('copy');
         
         // تغيير النص كدليل مرئي للنجاح (بدون إيموجي)
-        const originalText = copyBtn.innerText;
-        copyBtn.innerText = 'تم النسخ بنجاح';
+        copyBtn.innerText = COPIED_FEEDBACK_TEXT;
         setTimeout(() => {
-            copyBtn.innerText = originalText;
+            copyBtn.innerText = COPY_BTN_TEXT;
         }, 2000);
     });
 
     // مسح النص
     clearBtn.addEventListener('click', () => {
-        if(confirm('هل أنت متأكد من مسح النص بالكامل؟')) {
+        if(confirm(CONFIRM_CLEAR_MSG)) {
             textarea.value = '';
             textarea.focus();
         }
